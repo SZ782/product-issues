@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>产品问题记录清单</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8f9fa; padding-bottom: 100px; }
+        
+        .header { background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); color: white; padding: 20px; position: sticky; top: 0; z-index: 100; }
+        .header-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .header-icon { font-size: 24px; }
+        .header h1 { font-size: 22px; font-weight: 600; }
+        .header-sub { font-size: 14px; opacity: 0.8; }
+        
+        .form-section { background: white; margin: 16px; padding: 20px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+        .form-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #2c3e50; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 14px; color: #666; margin-bottom: 6px; }
+        .form-group label .required { color: #e74c3c; }
+        .form-group input, .form-group textarea { width: 100%; padding: 12px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 14px; background: #fafafa; }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #3498db; background: #fff; }
+        .form-group textarea { min-height: 80px; resize: vertical; }
+        
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: 500; }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:active { background: #2980b9; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-danger { background: #e74c3c; color: white; margin-top: 10px; }
+        
+        .stats { background: white; margin: 0 16px 16px; padding: 16px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+        .stats-title { font-size: 14px; color: #666; margin-bottom: 12px; }
+        .stats-grid { display: flex; gap: 10px; }
+        .stat-item { flex: 1; text-align: center; padding: 10px; background: #f8f9fa; border-radius: 8px; }
+        .stat-num { font-size: 20px; font-weight: 600; color: #3498db; }
+        .stat-label { font-size: 12px; color: #999; }
+        
+        .filters { display: flex; gap: 8px; padding: 0 16px; margin-bottom: 16px; }
+        .filter-btn { flex: 1; padding: 10px; border: none; border-radius: 8px; background: white; color: #666; font-size: 14px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .filter-btn.active { background: #3498db; color: white; }
+        
+        .list { padding: 0 16px; }
+        .empty { text-align: center; padding: 40px 20px; color: #999; background: white; border-radius: 12px; margin: 0 16px; }
+        
+        .item { background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+        .item.completed { opacity: 0.6; }
+        .item-header { display: flex; align-items: flex-start; gap: 12px; }
+        .checkbox { width: 24px; height: 24px; border: 2px solid #3498db; border-radius: 6px; flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .checkbox.checked { background: #3498db; }
+        .checkbox.checked::after { content: '✓'; color: white; font-size: 14px; }
+        
+        .item-content { flex: 1; }
+        .item-row { display: flex; margin-bottom: 6px; }
+        .item-label { font-size: 13px; color: #999; width: 90px; flex-shrink: 0; }
+        .item-value { font-size: 14px; color: #333; }
+        .item-value.code { color: #e74c3c; font-weight: 600; }
+        .item-value.name { color: #2c3e50; font-weight: 500; }
+        .item-value.qty { color: #f39c12; font-weight: 500; }
+        .item-remark { font-size: 13px; color: #666; background: #f8f9fa; padding: 10px; border-radius: 6px; margin-top: 8px; }
+        
+        .item-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid #eee; }
+        .item-date { font-size: 12px; color: #999; }
+        .delete-btn { background: #fee; color: #e74c3c; border: none; padding: 6px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+        
+        .add-btn { position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px; border-radius: 50%; background: #3498db; color: white; font-size: 32px; border: none; box-shadow: 0 4px 20px rgba(52,152,219,0.4); cursor: pointer; z-index: 1000; display: flex; align-items: center; justify-content: center; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; border-radius: 16px; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+        .modal-header { padding: 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h2 { font-size: 18px; }
+        .close-btn { background: none; border: none; font-size: 28px; color: #999; cursor: pointer; }
+        
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #27ae60; color: white; padding: 12px 24px; border-radius: 8px; font-size: 14px; z-index: 300; display: none; }
+        .toast.show { display: block; }
+        
+        .admin-link { font-size: 12px; color: #999; text-align: center; margin-top: 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="toast" id="toast"></div>
+    
+    <div class="header">
+        <div class="header-top">
+            <span class="header-icon">📂</span>
+            <h1>产品问题记录清单</h1>
+        </div>
+        <div class="header-sub">记录产品问题点沟通记录</div>
+    </div>
+    
+    <div class="form-section">
+        <div class="form-title">添加新记录</div>
+        <div class="form-group">
+            <label>客户代码 <span class="required">*</span></label>
+            <input type="text" id="customerCode" placeholder="例如: C001">
+        </div>
+        <div class="form-group">
+            <label>产品名称/规格/料号 <span class="required">*</span></label>
+            <input type="text" id="productName" placeholder="例如: ABC-123 电源模块">
+        </div>
+        <div class="form-group">
+            <label>数量</label>
+            <input type="text" id="quantity" placeholder="例如: 1000PCS">
+        </div>
+        <div class="form-group">
+            <label>问题点 <span class="required">*</span></label>
+            <textarea id="remark" placeholder="详细描述问题点..."></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="addItem()">添加记录</button>
+    </div>
+    
+    <div class="stats">
+        <div class="stats-title">状态统计</div>
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-num" id="totalCount">0</div>
+                <div class="stat-label">总计</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num" id="pendingCount">0</div>
+                <div class="stat-label">未完成</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num" id="completedCount">0</div>
+                <div class="stat-label">已完成</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="filters">
+        <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">全部</button>
+        <button class="filter-btn" data-filter="pending" onclick="setFilter('pending')">未完成</button>
+        <button class="filter-btn" data-filter="completed" onclick="setFilter('completed')">已完成</button>
+    </div>
+    
+    <div class="list" id="list"></div>
+    
+    <button class="add-btn" onclick="scrollToTop()">+</button>
+
+    <script>
+        let items = JSON.parse(localStorage.getItem('productIssues') || '[]');
+        let currentFilter = 'all';
+
+        // 检查URL参数（用于快速添加）
+        const urlParams = new URLSearchParams(window.location.search);
+        const prefillCode = urlParams.get('code');
+        const prefillProduct = urlParams.get('product');
+        const prefillQty = urlParams.get('qty');
+        const prefillRemark = urlParams.get('remark');
+
+        // 如果有预填参数，自动填充并显示提示
+        if (prefillCode || prefillProduct || prefillRemark) {
+            if (prefillCode) document.getElementById('customerCode').value = decodeURIComponent(prefillCode);
+            if (prefillProduct) document.getElementById('productName').value = decodeURIComponent(prefillProduct);
+            if (prefillQty) document.getElementById('quantity').value = decodeURIComponent(prefillQty);
+            if (prefillRemark) document.getElementById('remark').value = decodeURIComponent(prefillRemark);
+            showToast('已预填信息，请确认后点击添加');
+        }
+
+        function save() {
+            localStorage.setItem('productIssues', JSON.stringify(items));
+            render();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function formatDate(date) {
+            return new Date(date).toLocaleDateString('zh-CN', { 
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit'
+            });
+        }
+
+        function addItem() {
+            const customerCode = document.getElementById('customerCode').value.trim();
+            const productName = document.getElementById('productName').value.trim();
+            const quantity = document.getElementById('quantity').value.trim();
+            const remark = document.getElementById('remark').value.trim();
+
+            if (!customerCode || !productName || !remark) {
+                alert('请填写客户代码、产品名称和问题点');
+                return;
+            }
+
+            items.unshift({
+                id: Date.now(),
+                customerCode,
+                productName,
+                quantity,
+                remark,
+                completed: false,
+                createdAt: new Date().toISOString()
+            });
+
+            document.getElementById('customerCode').value = '';
+            document.getElementById('productName').value = '';
+            document.getElementById('quantity').value = '';
+            document.getElementById('remark').value = '';
+            
+            save();
+            showToast('添加成功！');
+            
+            // 如果是预填模式添加的，清除URL参数
+            if (prefillCode || prefillProduct || prefillRemark) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+
+        function toggleComplete(id) {
+            const item = items.find(i => i.id === id);
+            if (item) {
+                item.completed = !item.completed;
+                save();
+            }
+        }
+
+        function deleteItem(id) {
+            if (confirm('确定要删除这条记录吗？')) {
+                items = items.filter(i => i.id !== id);
+                save();
+            }
+        }
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filter);
+            });
+            render();
+        }
+
+        function render() {
+            const filtered = items.filter(item => {
+                if (currentFilter === 'pending') return !item.completed;
+                if (currentFilter === 'completed') return item.completed;
+                return true;
+            });
+
+            document.getElementById('totalCount').textContent = items.length;
+            document.getElementById('pendingCount').textContent = items.filter(i => !i.completed).length;
+            document.getElementById('completedCount').textContent = items.filter(i => i.completed).length;
+
+            if (filtered.length === 0) {
+                document.getElementById('list').innerHTML = '<div class="empty">暂无记录，点击上方添加按钮开始记录</div>';
+                return;
+            }
+
+            document.getElementById('list').innerHTML = filtered.map(item => `
+                <div class="item ${item.completed ? 'completed' : ''}">
+                    <div class="item-header">
+                        <div class="checkbox ${item.completed ? 'checked' : ''}" onclick="toggleComplete(${item.id})"></div>
+                        <div class="item-content">
+                            <div class="item-row">
+                                <span class="item-label">客户代码:</span>
+                                <span class="item-value code">${item.customerCode}</span>
+                            </div>
+                            <div class="item-row">
+                                <span class="item-label">产品名称:</span>
+                                <span class="item-value name">${item.productName}</span>
+                            </div>
+                            ${item.quantity ? `<div class="item-row"><span class="item-label">数量:</span><span class="item-value qty">${item.quantity}</span></div>` : ''}
+                            <div class="item-remark">${item.remark}</div>
+                        </div>
+                    </div>
+                    <div class="item-footer">
+                        <span class="item-date">${formatDate(item.createdAt)}</span>
+                        <button class="delete-btn" onclick="deleteItem(${item.id})">🗑 删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        render();
+    </script>
+</body>
+</html>
